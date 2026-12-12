@@ -1,0 +1,4 @@
+module uart_design ( input data_in [3:0], crc_reverse, clk, reset, output reg data_out );
+alwasys @( posedge clk or posedge reset )
+  
+endmodule 
