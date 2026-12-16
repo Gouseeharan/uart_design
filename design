@@ -6,7 +6,7 @@ module uart_design (
   output reg [2:0]crc,
   output reg [3:0]data_out );
 
-pm = (data_in[3]:data_in[1]);
+pm = (data_in[3],data_in[1]);
 reg [2:0]crc_temp <= 3'b000;
 reg f0;
 reg [2:0]new_crc;
@@ -20,14 +20,14 @@ end
 
 else begin
 for ( i=0; i<4; i++) 
-f0 <= data_in[i] ^ crc_temp[0];
+f0 = data_in[i] ^ crc_temp[0];
 if ( f0 == 1) begin
-new_crc <= ( crc_temp >> 1) ^ pm;
-crc_temp <= new_crc;
+new_crc = ( crc_temp >> 1) ^ pm;
+crc_temp = new_crc;
 end
 else
-new_crc <= ( crc_temp >> 1);
-crc_temp <= new_crc;
+new_crc = ( crc_temp >> 1);
+crc_temp = new_crc;
 end
 
 crc <= crc_temp;
