@@ -1,13 +1,12 @@
 module uart_design (
   input clk,
   input reset,
-  input [2:0]pm,
   input [3:0]data_in,
   output reg [2:0]crc,
   output reg [3:0]data_out );
 
-pm = (data_in[3],data_in[1]);
-reg [2:0]crc_temp <= 3'b000;
+reg [2:0]pm = {data_in[3],data_in[1]};
+reg [2:0]crc_temp = 3'b000;
 reg f0;
 reg [2:0]new_crc;
 integer i;
@@ -17,17 +16,18 @@ if ( reset ) begin
 data_out <= 4'b0000;
 crc <= 3'b000;
 end
-
 else begin
 for ( i=0; i<4; i++) 
 f0 = data_in[i] ^ crc_temp[0];
-if ( f0 == 1) begin
+if ( f0 ) begin
 new_crc = ( crc_temp >> 1) ^ pm;
 crc_temp = new_crc;
 end
-else
+else begin
 new_crc = ( crc_temp >> 1);
 crc_temp = new_crc;
+end
+end
 end
 
 crc <= crc_temp;
