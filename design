@@ -1,4 +1,37 @@
-module uart_design ( input data_in [3:0], crc_reverse, clk, reset, output reg data_out );
-alwasys @( posedge clk or posedge reset )
-  
-endmodule 
+Module uart_design ( input clk , reset , [3:0] data_in , [2:0] crc_in , [2:0]pm , output reg  [3:0] data_out );
+Output reg f1,f2,f3,f4 ;
+Output reg  [3:0]crc_out , [2:0] new crc ; 
+Output reg [2:0]crc_new 1, [2:0]crc_new2, [2:0]crc_new3, [2:0]crc_new4;
+Initial begin
+Crc_in = 3’b000;
+Pm  = data_in [3:1];
+Always @ ( posedge clk or posedge reset )
+if ( reset )
+crc_out < = 0;
+else
+f1 = crc_in [0 ] ^ data_in [0];
+if ( f1 = 1)
+crc_out  < = (crc_in >> 1 ) ^ pm;
+else
+crc_out < = crc_in >> 1;
+new_crc1 <= crc_out;
+f2 = new_crc1 [0] ^ data_in [1];
+if ( f1 = 1)
+crc_out  < = (new_crc1  >> 1 ) ^ pm;
+else
+crc_out < = new_crc1 >> 1;
+new_crc2 <= crc_out;
+f3 = new_crc2 [0] ^ data_in [2];
+if ( f1 = 1)
+crc_out  < = (new_crc2 >> 1 ) ^ pm;
+else
+crc_out < = new_crc2 >> 1;
+new_crc3 <= crc_out;
+f1 = new_crc3 [0 ] ^ data_in [3];
+if ( f1 = 1)
+crc_out  < = (new_crc3 >> 1 ) ^ pm;
+else
+crc_out < = new_crc3 >> 1;
+new_crc4 <= crc_out;
+new_crc < = new_crc4;
+endmodule
