@@ -15,9 +15,12 @@ reg [2:0]new_crc;
 integer i;
 
 always @(*) begin
+
   if ( reset ) begin
-  crc = 3'b000;
-  end
+    crc = 3'b000;
+    crc_temp = 3'b000;
+  end // IF
+
   else begin
   crc_temp = 3'b000;
     for ( i=0; i<4; i++) begin
@@ -25,14 +28,15 @@ always @(*) begin
         if ( f0 ) begin
           new_crc = ( crc_temp >> 1) ^ pm;
           crc_temp = new_crc;
-        end
+        end // IF
         else begin
           new_crc = ( crc_temp >> 1);
           crc_temp = new_crc;
-        end
-  end
-crc = crc_temp;
-end
+        end // ELSE
+    end // FOR
+  crc = crc_temp;
+  end //ELSE
+end //ALWAYS BLOCK
 endmodule
 
 
