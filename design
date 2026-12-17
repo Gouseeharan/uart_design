@@ -9,35 +9,47 @@ reg [2:0]pm;
 always@(*) begin
 pm = {data_in[1],data_in[2],data_in[3]};
 end
+reg [6:0]transmit;
+reg [6:0]trans_temp;
 reg [2:0]crc_temp;
 reg f0;
 reg [2:0]new_crc;
 integer i;
 
+// ADD CRC BITS BLOCK
 always @(*) begin
-
-  if ( reset ) begin
-    crc = 3'b000;
+  if begin
     crc_temp = 3'b000;
-  end // IF
-
-  else begin
-  crc_temp = 3'b000;
-    for ( i=0; i<4; i++) begin
-      f0 = data_in[i] ^ crc_temp[0];
-        if ( f0 ) begin
-          new_crc = ( crc_temp >> 1) ^ pm;
-          crc_temp = new_crc;
-        end // IF
-        else begin
-          new_crc = ( crc_temp >> 1);
-          crc_temp = new_crc;
-        end // ELSE
-    end // FOR
-  crc = crc_temp;
-  end //ELSE
+      for ( i=0; i<4; i++) begin
+        f0 = data_in[i] ^ crc_temp[0];
+          if ( f0 ) begin
+            new_crc = ( crc_temp >> 1) ^ pm;
+            crc_temp = new_crc;
+          end // IF
+          else begin
+            new_crc = ( crc_temp >> 1);
+            crc_temp = new_crc;
+          end // ELSE
+      end // FOR
+    crc = crc_temp;
+  end //if
 end //ALWAYS BLOCK
-endmodule
+
+// TRANSMIT AND STORAGE BLOCK
+always @(posedge clk and posedge reset) begin
+  if ( reset) begin
+    transmit <= 7'b0000000;
+    data_out <= 4'b0000;
+    trans_temp <= 7'b0000000;
+    end // IF
+  else begin
+    transmit <={data_in,crc};
+    trans_temp <= transmit;
+    end // ELSE
+end // ALWAYS BLOCK
+  
+    
+      
 
 
 
