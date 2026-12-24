@@ -7,7 +7,7 @@ module uart_design (
   input [3:0]data_in,
   input error,
   output reg stop,
-  output reg transmitter,
+  output transmitter,
   output reg [2:0]crc,
   output reg [3:0]data_out );
 
@@ -24,6 +24,7 @@ reg [6:0]shift;
 reg channel;
 reg recei_temp;
 reg [6:0]receiver;
+reg [3:0]count;
 
 // ADD CRC BITS BLOCK
 always @(*) begin
@@ -44,10 +45,9 @@ end //ALWAYS BLOCK
 
 // TRANSMIT AND STORAGE BLOCK
 always @(posedge clk or posedge reset) begin
-  if ( reset) begin
+  if ( reset || idle == 1) begin
     transmit <= 7'b0000000;
     data_out <= 4'b0000;
-    transmitter <= 1'b0;
     shift <= 7'b0000000;
     end // IF
   else begin
@@ -57,20 +57,30 @@ always @(posedge clk or posedge reset) begin
         shift <= transmit;
     else
         shift <= {1'b0,shift[6:1]};
-        transmitter <= shift[0];
     end // ELSE
+end // ALWAYS BLOCK
+    assign transmitter = shift[0];
     // CHANNEL ( ERROR)
-    channel <= (transmitter ^ error ); 
+always @(*) begin
+    channel = (transmitter ^ error ); 
+    end
     // RECEIVER BLOCK AND STORAGE
-    if (idle == 1) begin
+always @(posedge clk or posedge reset) begin
+    if (reset || idle == 1 ) begin
         recei_temp <= 1'b0;
         receiver <= 7'b0000000;
+        count <= 4'b0000;
+        stop <= 1'b0;
         end // IF
-    else if (start == 0) begin
+    else if ( start == 0) begin
         recei_temp <= channel;
-        receiver <= {channel,receiver[6:1]};
-        end //ELSE IF
-end // ALWAYS BLOCK
+        count <= count + 1;
+            if (count < 7)
+                receiver <= {recei_temp,receiver[6:1]};
+            else
+                stop <= 1'b1;   
+    end // else if    
+end
 endmodule
   
     
