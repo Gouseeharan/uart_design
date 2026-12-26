@@ -8,7 +8,8 @@ module uart_design (
   input error,
   output reg stop,
   output transmitter,
-  output reg [2:0]crc,
+  output reg [2:0]crc_in,
+  output reg [2:0]crc_out,
   output reg [3:0]data_out );
 
 reg [2:0]pm;
@@ -25,6 +26,9 @@ reg channel;
 reg recei_temp;
 reg [6:0]receiver;
 reg [3:0]count;
+reg [2:0]detc_temp1,detc_temp2,detc_temp3,detc_temp4,detc_temp5,detc_temp6,detc_temp7;
+reg [2:0]temp_detc1,temp_detc2,temp_detc3,temp_detc4,temp_detc5,temp_detc6,temp_detc7;
+reg error1,error2,error3,error4,error5,error6,error7;
 
 // ADD CRC BITS BLOCK
 always @(*) begin
@@ -40,7 +44,7 @@ always @(*) begin
             crc_temp = new_crc;
           end // ELSE
       end // FOR
-    crc = crc_temp;
+    crc_in = crc_temp;
 end //ALWAYS BLOCK
 
 // TRANSMIT AND STORAGE BLOCK
@@ -51,7 +55,7 @@ always @(posedge clk or posedge reset) begin
     shift <= 7'b0000000;
     end // IF
   else begin
-    transmit <={data_in,crc};
+    transmit <={data_in,crc_in};
         //PISO HAPPEN
     if (load) 
         shift <= transmit;
@@ -60,11 +64,14 @@ always @(posedge clk or posedge reset) begin
     end // ELSE
 end // ALWAYS BLOCK
     assign transmitter = shift[0];
-    // CHANNEL ( ERROR)
+    
+  
+// CHANNEL ( ERROR)
 always @(*) begin
     channel = (transmitter ^ error ); 
     end
-    // RECEIVER BLOCK AND STORAGE
+ 
+// RECEIVER BLOCK AND STORAGE
 always @(posedge clk or posedge reset) begin
     if (reset || idle == 1 ) begin
         recei_temp <= 1'b0;
@@ -75,12 +82,58 @@ always @(posedge clk or posedge reset) begin
     else if ( start == 0) begin
         recei_temp <= channel;
         count <= count + 1;
-            if (count < 7)
+            if (count < 8)
                 receiver <= {recei_temp,receiver[6:1]};
             else
                 stop <= 1'b1;   
     end // else if    
 end
+
+// CRC DETECTION
+always @(*) begin 
+    for (i= 0;i <5;i= i+1)  
+        detc_temp1 = {receiver[6:4]^ pm};
+        if (detc_temp1[2] == 0) begin
+            error1 = 1'b1;
+            temp_detc1 = {detc_temp1[1:0],receiver[3]};
+            end //BEGIN
+        else begin
+            error1 = 1'b0;
+            end //end
+    detc_temp2 = {temp_detc1 ^ pm };
+        if (detc_temp2[2] == 0) begin
+            error1 = 1'b1;
+            temp_detc2 = {detc_temp2[1:0],receiver[2]};
+            end //BEGIN
+        else begin
+            error1 = 1'b0;
+            end //END
+    detc_temp3 = {temp_detc2 ^ pm };
+        if (detc_temp3[2] == 0) begin
+            error1 = 1'b1;
+            temp_detc3 = {detc_temp3[1:0],receiver[1]};
+            end //BEGIN
+        else begin
+            error1 = 1'b0;
+            end //END
+     detc_temp4 = {temp_detc3 ^ pm };
+        if (detc_temp4[2] == 0) begin
+            error1 = 1'b1;
+            temp_detc4 = {detc_temp4[1:0],receiver[0]};
+            end //BEGIN
+        else begin
+            error1 = 1'b0;
+            end //END
+     detc_temp5 = {temp_detc1 ^ pm };
+        if (detc_temp5== 0) begin
+            error1 = 1'b1;
+            end //BEGIN
+        else begin
+            error1 = 1'b0;
+            end //END
+    
+        
+    
 endmodule
   
     
