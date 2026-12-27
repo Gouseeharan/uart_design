@@ -9,7 +9,7 @@ module uart_design (
   output reg stop,
   output transmitter,
   output reg [2:0]crc_in,
-  output reg [2:0]crc_out,
+  output reg crc_out,
   output reg [3:0]data_out );
 
 reg [2:0]pm;
@@ -19,16 +19,16 @@ pm = {data_in[1],data_in[2],data_in[3]};
 end
 reg f0;
 reg [2:0]new_crc;
-integer i;
+integer i,k;
 reg [6:0]transmit;
 reg [6:0]shift;
 reg channel;
 reg recei_temp;
 reg [6:0]receiver;
 reg [3:0]count;
-reg [2:0]detc_temp1,detc_temp2,detc_temp3,detc_temp4,detc_temp5,detc_temp6,detc_temp7;
-reg [2:0]temp_detc1,temp_detc2,temp_detc3,temp_detc4,temp_detc5,temp_detc6,temp_detc7;
-reg error1,error2,error3,error4,error5,error6,error7;
+reg [2:0]detc_temp,detc_temp1,detc_temp2,detc_temp3,detc_temp4,detc_temp5;
+reg [2:0]temp_detc1,temp_detc2,temp_detc3,temp_detc4,temp_detc5;
+reg error_flag;
 
 // ADD CRC BITS BLOCK
 always @(*) begin
@@ -51,7 +51,6 @@ end //ALWAYS BLOCK
 always @(posedge clk or posedge reset) begin
   if ( reset || idle == 1) begin
     transmit <= 7'b0000000;
-    data_out <= 4'b0000;
     shift <= 7'b0000000;
     end // IF
   else begin
@@ -91,49 +90,60 @@ end
 
 // CRC DETECTION
 always @(*) begin 
-    for (i= 0;i <5;i= i+1)  
-        detc_temp1 = {receiver[6:4]^ pm};
-        if (detc_temp1[2] == 0) begin
-            error1 = 1'b1;
+    detc_temp = receiver[6:4];
+    detc_temp1 = {detc_temp ^ pm };
+     if (detc_temp1[2] == 0) begin begin
+            error_flag = 1'b0;
             temp_detc1 = {detc_temp1[1:0],receiver[3]};
-            end //BEGIN
-        else begin
-            error1 = 1'b0;
+            detc_temp2 = {temp_detc1 ^ pm };
+     end // IF BEGIN
+                if (detc_temp2[2] == 0) begin begin
+                    error_flag = 1'b0;
+                    temp_detc2 = {detc_temp2[1:0],receiver[2]};
+                    detc_temp3 = {temp_detc2 ^ pm };
+                end //BEGIN
+                        if (detc_temp3[2] == 0) begin begin
+                            error_flag = 1'b0;
+                            temp_detc3 = {detc_temp3[1:0],receiver[1]};
+                             detc_temp4 = {temp_detc3 ^ pm };
+                        end //BEGIN
+                                if (detc_temp4[2] == 0) begin begin
+                                    error_flag = 1'b0;
+                                    temp_detc4 = {detc_temp4[1:0],receiver[0]};
+                                    detc_temp5 = {temp_detc4 ^ pm };
+                                end //BEGIN
+                                         if (detc_temp5== 0) begin
+                                            error_flag = 1'b0;
+                                         end //BEGIN
+                                         else begin
+                                            error_flag = 1'b1;
+                                         end //END
+                                         end // 4th IFEND
+                                else begin
+                                    error_flag = 1'b1;
+                                end //END
+                                end //3rd IFEND
+                        else begin
+                            error_flag = 1'b1;
+                        end //END
+                        end //2nd IF END
+                else begin
+                    error_flag = 1'b1;
+                end //END
+                end //1 ST IF
+     else begin
+            error_flag = 1'b1;
             end //end
-    detc_temp2 = {temp_detc1 ^ pm };
-        if (detc_temp2[2] == 0) begin
-            error1 = 1'b1;
-            temp_detc2 = {detc_temp2[1:0],receiver[2]};
-            end //BEGIN
-        else begin
-            error1 = 1'b0;
-            end //END
-    detc_temp3 = {temp_detc2 ^ pm };
-        if (detc_temp3[2] == 0) begin
-            error1 = 1'b1;
-            temp_detc3 = {detc_temp3[1:0],receiver[1]};
-            end //BEGIN
-        else begin
-            error1 = 1'b0;
-            end //END
-     detc_temp4 = {temp_detc3 ^ pm };
-        if (detc_temp4[2] == 0) begin
-            error1 = 1'b1;
-            temp_detc4 = {detc_temp4[1:0],receiver[0]};
-            end //BEGIN
-        else begin
-            error1 = 1'b0;
-            end //END
-     detc_temp5 = {temp_detc1 ^ pm };
-        if (detc_temp5== 0) begin
-            error1 = 1'b1;
-            end //BEGIN
-        else begin
-            error1 = 1'b0;
-            end //END
-    
-        
-    
+crc_out = error_flag;
+end //ALWAYS
+
+always @(*) begin
+    if (crc_out == 0)
+        data_out = receiver[6:3];
+    else
+        data_out =4'b0000;
+    end //ALWAYS
+                   
 endmodule
   
     
