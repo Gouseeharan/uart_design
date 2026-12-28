@@ -10,6 +10,7 @@ module uart_design (
   output transmitter,
   output reg [2:0]crc_in,
   output reg crc_out,
+  output reg error_flag,
   output reg [3:0]data_out );
 
 reg [2:0]pm;
@@ -25,10 +26,10 @@ reg [6:0]shift;
 reg channel;
 reg recei_temp;
 reg [6:0]receiver;
-reg [3:0]count;
-reg [2:0]detc_temp,detc_temp1,detc_temp2,detc_temp3,detc_temp4,detc_temp5;
-reg [2:0]temp_detc1,temp_detc2,temp_detc3,temp_detc4,temp_detc5;
-reg error_flag;
+reg [3:0]count_trans,count_reci;
+reg [2:0]crc_det;
+reg [3:0]recei_det;
+
 
 // ADD CRC BITS BLOCK
 always @(*) begin
@@ -52,14 +53,23 @@ always @(posedge clk or posedge reset) begin
   if ( reset || idle == 1) begin
     transmit <= 7'b0000000;
     shift <= 7'b0000000;
+    count_trans <= 4'b0000;
     end // IF
   else begin
     transmit <={data_in,crc_in};
         //PISO HAPPEN
-    if (load) 
+    if (load) begin
         shift <= transmit;
-    else
+        count_trans <=4'b0000;
+    end //IF
+    else begin
+        if (count_trans < 7) begin
         shift <= {1'b0,shift[6:1]};
+        count_trans <= count_trans + 1;
+        end
+        else
+        shift <= 7'b0;
+    end
     end // ELSE
 end // ALWAYS BLOCK
     assign transmitter = shift[0];
@@ -75,14 +85,15 @@ always @(posedge clk or posedge reset) begin
     if (reset || idle == 1 ) begin
         recei_temp <= 1'b0;
         receiver <= 7'b0000000;
-        count <= 4'b0000;
+        count_reci <= 4'b0000;
         stop <= 1'b0;
         end // IF
     else if ( start == 0) begin
         recei_temp <= channel;
-        count <= count + 1;
-            if (count < 8)
+            if (count_reci < 8) begin
                 receiver <= {recei_temp,receiver[6:1]};
+                count_reci <= count_reci + 1;
+            end
             else
                 stop <= 1'b1;   
     end // else if    
@@ -90,51 +101,23 @@ end
 
 // CRC DETECTION
 always @(*) begin 
-    detc_temp = receiver[6:4];
-    detc_temp1 = {detc_temp ^ pm };
-     if (detc_temp1[2] == 0) begin begin
-            error_flag = 1'b0;
-            temp_detc1 = {detc_temp1[1:0],receiver[3]};
-            detc_temp2 = {temp_detc1 ^ pm };
-     end // IF BEGIN
-                if (detc_temp2[2] == 0) begin begin
+    crc_det = receiver[2:0];
+    recei_det = receiver[6:3];
+        if ((crc_in ^ crc_det) == 0) begin
+                if ((recei_det ^ data_in) == 0) begin 
                     error_flag = 1'b0;
-                    temp_detc2 = {detc_temp2[1:0],receiver[2]};
-                    detc_temp3 = {temp_detc2 ^ pm };
-                end //BEGIN
-                        if (detc_temp3[2] == 0) begin begin
-                            error_flag = 1'b0;
-                            temp_detc3 = {detc_temp3[1:0],receiver[1]};
-                             detc_temp4 = {temp_detc3 ^ pm };
-                        end //BEGIN
-                                if (detc_temp4[2] == 0) begin begin
-                                    error_flag = 1'b0;
-                                    temp_detc4 = {detc_temp4[1:0],receiver[0]};
-                                    detc_temp5 = {temp_detc4 ^ pm };
-                                end //BEGIN
-                                         if (detc_temp5== 0) begin
-                                            error_flag = 1'b0;
-                                         end //BEGIN
-                                         else begin
-                                            error_flag = 1'b1;
-                                         end //END
-                                         end // 4th IFEND
-                                else begin
-                                    error_flag = 1'b1;
-                                end //END
-                                end //3rd IFEND
-                        else begin
-                            error_flag = 1'b1;
-                        end //END
-                        end //2nd IF END
+                    crc_out = 1'b0;
+                end //2nd IF 
                 else begin
                     error_flag = 1'b1;
-                end //END
-                end //1 ST IF
-     else begin
+                    crc_out = 1'b1;
+                end //ELSE
+                end // 1st IF  
+        else begin
             error_flag = 1'b1;
-            end //end
-crc_out = error_flag;
+            crc_out = 1'b1;
+        end //ELSE
+                  
 end //ALWAYS
 
 always @(*) begin
