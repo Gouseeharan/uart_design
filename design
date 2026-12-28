@@ -20,7 +20,7 @@ pm = {data_in[1],data_in[2],data_in[3]};
 end
 reg f0;
 reg [2:0]new_crc;
-integer i,k;
+integer i;
 reg [6:0]transmit;
 reg [6:0]shift;
 reg channel;
